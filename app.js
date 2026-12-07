@@ -4,13 +4,15 @@ import { createClient } from '@supabase/supabase-js';
 import { SCENES } from './world.js';
 import { CHARS, makeAvatar, preload } from './avatar.js';
 import { startMusic, stopMusic, setVolume, musicOn } from './music.js';
+import * as ssu from './ssu.js';
+const SSU = ssu.SSU_ON; // 주소에 ?ssu=1 이 있으면 숭실 토론 모드
 
 // 전시관 앱들과 같은 Supabase 프로젝트의 "실시간 중계" 기능만 씁니다(표·파일 저장 없음).
 // publishable key는 공개용 키라 코드에 넣어도 됩니다.
 const SUPABASE_URL = 'https://pgywpdodatjfpivxmymn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_FeO3LdfFBB6KEwblcZPa2w_sW9dVuUg';
 const ROOM_MAX = 50;
-const CH = 'todak-v3';
+const CH = SSU ? 'ssu-v1' : 'todak-v3'; // 토론 모드는 쉼터와 섞이지 않게 다른 중계 채널
 
 const $ = (id) => document.getElementById(id);
 const ADJ = ['다정한', '씩씩한', '포근한', '꼼꼼한', '느긋한', '상냥한', '노래하는', '산책하는', '햇살같은', '별빛같은', '차분한', '든든한', '빙그레', '토닥토닥', '반가운', '말랑한', '싱그러운', '도란도란'];
@@ -48,10 +50,19 @@ scene.add(sun);
 const actors = new THREE.Group();
 scene.add(actors);
 
+let entered = false; // 마을에 들어간 뒤에만 true
+let viewK = 1; // 토론 모드: 가려지지 않은 칸에 맞춰 조금 멀리서 보기
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
+  // 토론 모드에서는 질문 카드·이야기 창에 가리지 않는 빈 칸 가운데로 3D 장면을 옮겨 그림
+  const area = SSU && entered ? ssu.freeArea() : null;
+  if (area) {
+    const cx = (area.x0 + area.x1) / 2, cy = (area.y0 + area.y1) / 2;
+    camera.setViewOffset(w, h, w / 2 - cx, h / 2 - cy, w, h);
+    viewK = Math.min(1.7, Math.max(1, (h * 0.62) / Math.max(120, area.y1 - area.y0)));
+  } else { camera.clearViewOffset(); viewK = 1; }
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', () => { resize(); if (S && !cam.close) cam.distT = baseDist(); });
@@ -72,7 +83,10 @@ function showScene(id) {
   if (!cam.close) cam.focusT.copy(S.center);
 }
 // 화면이 좁거나 세로로 길면 조금 더 멀리서 봐서 공간 전체가 들어오게
-const baseDist = () => S.dist * Math.min(2.3, Math.max(1, 1.75 / (innerWidth / innerHeight)));
+const baseDist = () => {
+  const d = S.dist * Math.min(2.3, Math.max(1, 1.75 / (innerWidth / innerHeight))) * viewK;
+  return SSU ? Math.min(d, 46) : d; // 토론 모드는 안개에 묻히지 않게 너무 멀리 가지 않기
+};
 
 // ───────── 카메라
 const cam = { yaw: 0.62, yawT: 0.62, pitch: 0.82, dist: 31, distT: 31, focus: new THREE.Vector3(), focusT: new THREE.Vector3(), close: false };
@@ -94,7 +108,7 @@ function setClose(v) {
   cam.close = v;
   $('closeBtn').classList.toggle('on', v);
   $('closeBtn').textContent = v ? '전체 보기' : '가까이 보기';
-  cam.distT = v ? 13 : baseDist();
+  cam.distT = v ? (SSU ? 17 : 13) : baseDist();
   if (!v) cam.focusT.copy(S.center);
 }
 $('closeBtn').onclick = () => setClose(!cam.close);
@@ -154,12 +168,13 @@ const keys = new Set();
 let moveTarget = null, pendingSeat = null, stuckTime = 0;
 const SPEED = 3.3, R = 0.3;
 addEventListener('keydown', (e) => {
-  if (document.activeElement === $('sayInput')) return;
+  const ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
   const k = e.key.toLowerCase();
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
     keys.add(k); e.preventDefault(); moveTarget = null; pendingSeat = null;
   }
-  if (k === 'enter' && myActor) { $('sayInput').focus(); e.preventDefault(); }
+  if (k === 'enter' && myActor) { (SSU ? $('ssuText') : $('sayInput')).focus(); e.preventDefault(); }
 });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
@@ -286,14 +301,14 @@ function lobbyCounts() {
 }
 function refreshCounts() {
   const { counts, total } = lobbyCounts();
-  $('totalPill').textContent = `함께 쉬는 선생님 ${Math.max(1, total)}명`;
+  $('totalPill').textContent = SSU ? `함께 ${Math.max(1, total)}명` : `함께 쉬는 선생님 ${Math.max(1, total)}명`;
   for (const b of $('roomBar').children) b.querySelector('small').textContent = `${counts[b.dataset.id]} / ${ROOM_MAX}명`;
   $('myStatus').textContent = online ? `${Math.max(1, counts[me.room])} / ${ROOM_MAX}명 · 연결됨` : '혼자 둘러보는 중';
 }
 
 function connect() {
   try {
-    sb = createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
+    sb = SSU ? ssu.client() : createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 20 } } });
   } catch (e) { console.warn(e); refreshCounts(); return; }
   lobby = sb.channel(`${CH}-lobby`, { config: { presence: { key: me.id } } });
   lobby.on('presence', { event: 'sync' }, refreshCounts);
@@ -328,7 +343,7 @@ async function joinRoomChannel(room) {
     const a = people.get(p.id);
     if (a) a.t = { x: p.x, z: p.z, ry: p.ry, sit: p.sit, w: p.w };
   });
-  ch.on('broadcast', { event: 's' }, ({ payload: p }) => say(people.get(p.id), p.text, p.g));
+  ch.on('broadcast', { event: 's' }, ({ payload: p }) => { say(people.get(p.id), p.text, p.g); if (SSU) ssu.nudge(); });
   ch.on('broadcast', { event: 'a' }, ({ payload: p }) => { const a = people.get(p.id); if (a && p.char !== a.char) { a.char = p.char; a.av.setChar(p.char); } });
   ch.subscribe(async (st) => { if (st === 'SUBSCRIBED' && roomCh === ch) await ch.track(myState()); });
 }
@@ -357,13 +372,18 @@ function goRoom(id, first = false) {
   if (myActor) { myActor.x = me.x; myActor.z = me.z; myActor.av.root.position.set(me.x, 0, me.z); }
   for (const b of $('roomBar').children) b.classList.toggle('on', b.dataset.id === id);
   if (cam.close) cam.focus.set(me.x, 0.8, me.z);
+  if (SSU) { ssu.enterScene(id); if (myActor) { resize(); if (!cam.close) cam.distT = baseDist(); } }
   if (!first) {
     joinRoomChannel(id);
     if (lobby && online) lobby.track({ room: id, name: me.name });
   }
   refreshCounts();
 }
-$('roomBar').innerHTML = SCENES.map((s) => `<button data-id="${s.id}"><i>${s.icon}</i><span><b>${s.label}</b><small>0 / ${ROOM_MAX}명</small></span></button>`).join('');
+// 토론 모드에서는 마당 없이 토론방 4곳만, 이름도 「토론방 ①」처럼
+const BAR = SSU
+  ? ssu.SSU_ROOMS.map((r) => ({ id: r.scene, icon: r.icon, label: r.label }))
+  : SCENES;
+$('roomBar').innerHTML = BAR.map((s) => `<button data-id="${s.id}"><i>${s.icon}</i><span><b>${s.label}</b><small>0 / ${ROOM_MAX}명</small></span></button>`).join('');
 for (const b of $('roomBar').children) b.onclick = () => goRoom(b.dataset.id);
 
 // ───────── 말하기
@@ -400,6 +420,7 @@ renderAprons();
 preload(me.char);
 $('apronBtn').onclick = () => {
   changing = true;
+  if (SSU) ssu.welcomeForCharOnly();
   $('goBtn').textContent = '이 캐릭터로 바꾸기';
   $('welcome').querySelector('.note').hidden = true;
   $('welcome').hidden = false;
@@ -411,16 +432,32 @@ $('goBtn').onclick = () => {
     if (roomCh && online) { roomCh.send({ type: 'broadcast', event: 'a', payload: { id: me.id, char: me.char } }); roomCh.track(myState()); }
     return;
   }
-  me.name = randName();
+  enterVillage();
+};
+function enterVillage() {
+  let first = 'garden';
+  if (SSU) {
+    const ent = ssu.readEntry();
+    if (!ent) { $('welcome').hidden = false; return; }
+    me.name = ent.name; first = ent.scene;
+  } else me.name = randName();
+  $('welcome').hidden = true;
   $('myName').textContent = me.name;
   document.querySelectorAll('.hud').forEach((el) => (el.hidden = false));
-  goRoom('garden', true);
+  if (SSU) { $('sayForm').hidden = true; $('sceneTitle').parentElement.hidden = true; }
+  goRoom(first, true);
   myActor = makeActor(me.id, myState(), true);
-  setClose(false);
-  try { startMusic(); setVolume(+$('vol').value); } catch (e) { /* 음악이 막혀도 계속 */ }
+  entered = true;
+  resize();
+  // 토론 모드 + 휴대폰: 처음부터 내 캐릭터 가까이 보기(작은 화면에서도 사람·말풍선이 잘 보이게)
+  setClose(SSU && innerWidth <= 760);
+  // 토론 모드는 이야기에 집중하도록 음악을 처음엔 끈 채로(♫ 단추로 켤 수 있음)
+  if (!SSU) { try { startMusic(); setVolume(+$('vol').value); } catch (e) { /* 음악이 막혀도 계속 */ } }
+  else $('musicBtn').classList.add('off');
   connect();
-  setTimeout(() => toast(`오늘 이름은 「${me.name}」이에요 🌷`), 400);
-};
+  if (SSU) setTimeout(() => toast(`${ssu.currentRoomLabel()}에 들어왔어요 · ${me.name}님 반가워요`), 400);
+  else setTimeout(() => toast(`오늘 이름은 「${me.name}」이에요 🌷`), 400);
+}
 
 // ───────── 매 순간 그리기
 const tmp = new THREE.Vector3();
@@ -465,11 +502,23 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-showScene('garden');
+// 토론 모드: 첫 화면 꾸미기 + 이야기 창(긴 글은 저장, 말풍선엔 앞부분만)
+if (SSU) {
+  ssu.setupWelcome();
+  ssu.setupPanel((text) => {
+    const short = ssu.shortText(text);
+    say(myActor, short);
+    sendSay(short);
+  });
+}
+
+showScene(SSU ? ssu.SSU_ROOMS[0].scene : 'garden');
 cam.dist = cam.distT;
 cam.focus.copy(cam.focusT);
-$('loadMsg').textContent = '방마다 최대 50명 · 캐릭터는 언제든 바꿀 수 있어요';
+$('loadMsg').textContent = SSU ? '여기서 쓴 글은 실습 앱 토론방과 함께 저장돼요' : '방마다 최대 50명 · 캐릭터는 언제든 바꿀 수 있어요';
 loop();
+// 실습 앱에서 방·학번·이름을 붙여 열면 첫 화면 없이 곧장 그 방으로
+if (ssu.directEntry) enterVillage();
 
 // 시험용(화면 확인할 때만 씀)
 window.__todak = { me, people, goRoom, tapAt, cam, get myActor() { return myActor; }, get online() { return online; } };

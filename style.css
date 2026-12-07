@@ -106,3 +106,82 @@ canvas#c.drag{cursor:grabbing}
   .card{padding:28px 18px 20px}.card h2{font-size:24px}
 }
 @media (max-width:430px){ .me-card small{display:none} .me-card{padding:8px} }
+
+/* ───────── 숭실 토론 모드(?ssu=1) */
+.pill.back{text-decoration:none;color:var(--ink);font-weight:600;white-space:nowrap}
+.ssu-who{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 0;text-align:left}
+.ssu-who label{font-size:12px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.ssu-who input{width:100%;min-width:0;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 12px;font-size:15px;outline:none}
+.ssu-who input:focus{border-color:var(--green)}
+body.ssu .aprons{grid-template-columns:repeat(auto-fit,minmax(48px,1fr));margin:14px 0 6px}
+.ssu-pick{display:grid;gap:6px;margin:6px 0 14px;text-align:left}
+.ssu-pick-h{margin:4px 0 2px;font-size:13px;font-weight:600}
+.ssu-pick button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;cursor:pointer;text-align:left}
+.ssu-pick button b{display:block;font-size:13px}
+.ssu-pick button span{display:block;font-size:12px;color:var(--ink2);line-height:1.45;margin-top:2px}
+.ssu-pick button.on{border-color:var(--green);background:#e2ebdb}
+.ssu-err{color:#b2463a;font-size:13px;margin:0 0 10px}
+body.ssu .card{max-height:calc(100dvh - 24px);overflow:auto;padding-top:28px}
+
+.ssu-q{position:fixed;left:28px;top:88px;width:min(540px,calc(100vw - 460px));background:rgba(251,248,239,.95);
+  border-radius:18px;padding:14px 18px;box-shadow:0 4px 16px rgba(40,60,45,.14);border-left:6px solid var(--green)}
+.ssu-q small{display:block;font-size:12px;font-weight:700;color:var(--green);letter-spacing:.02em}
+.ssu-q p{margin:4px 0 0;font-size:19px;font-weight:600;line-height:1.45;letter-spacing:-.02em;word-break:keep-all}
+
+.ssu-panel{position:fixed;right:24px;top:84px;bottom:84px;width:360px;display:flex;flex-direction:column;
+  background:rgba(251,248,239,.97);border-radius:18px;box-shadow:0 4px 18px rgba(40,60,45,.16);overflow:hidden}
+.ssu-panel header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 8px 16px;border-bottom:1px solid var(--line)}
+.ssu-panel header b{display:block;font-size:14px}
+.ssu-panel header small{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
+.ssu-panel header button{border:0;background:#eae6d8;border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer;flex:none}
+.ssu-list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
+.ssu-empty{margin:auto;text-align:center;font-size:13px;color:var(--ink2);line-height:1.6}
+.ssu-msg{align-self:flex-start;max-width:88%;background:#fff;border-radius:4px 14px 14px 14px;padding:7px 11px;box-shadow:0 1px 4px rgba(40,60,45,.08)}
+.ssu-msg.mine{align-self:flex-end;background:#e2ebdb;border-radius:14px 4px 14px 14px}
+.ssu-msg .who{font-size:11px;font-weight:700;color:var(--green)}
+.ssu-msg .who span{font-weight:400;color:var(--ink2);margin-left:6px}
+.ssu-msg p{margin:3px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.ssu-msg p.dim{color:var(--ink2)}
+.ssu-msg img{display:block;max-width:160px;max-height:120px;border-radius:8px;margin-top:4px;object-fit:cover}
+.ssu-msg audio{display:block;width:220px;max-width:100%;height:36px;margin-top:4px}
+#ssuForm{border-top:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+#ssuForm textarea{resize:none;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;font:inherit;font-size:14px;outline:none;line-height:1.45}
+#ssuForm textarea:focus{border-color:var(--green)}
+.ssu-send{display:flex;align-items:center;justify-content:space-between}
+.ssu-send span{font-size:11px;color:var(--ink2)}
+.ssu-send button{border:0;background:var(--green);color:#fff;border-radius:11px;padding:8px 16px;font-weight:600;cursor:pointer}
+.ssu-send button:disabled{opacity:.5}
+.ssu-panel.folded .ssu-list{display:none}
+.ssu-panel.folded{bottom:auto}
+body.ssu .help{right:400px}
+
+@media (max-width:1100px){
+  .ssu-q{left:12px;right:12px;width:auto;top:66px;padding:9px 13px}
+  .ssu-q p{font-size:15px}
+  .ssu-panel{left:8px;right:8px;width:auto;top:auto;bottom:126px;max-height:44dvh;border-radius:16px}
+  .ssu-panel.folded{bottom:126px}
+  .ssu-list{min-height:0}
+  #ssuForm{flex-direction:row;align-items:flex-end}
+  #ssuForm textarea{flex:1;min-width:0}
+  .ssu-send{flex-direction:column;gap:2px}
+  body.ssu .rooms{bottom:62px}
+}
+@media (max-width:760px){
+  body.ssu .brand small{display:none}
+  body.ssu .brand b{font-size:16px}
+  .ssu-q{top:60px}
+  .ssu-q p{font-size:14px;line-height:1.4}
+  .ssu-panel{bottom:116px;max-height:40dvh}
+  .ssu-panel.folded{bottom:116px}
+  body.ssu .rooms{bottom:54px}
+  .ssu-panel header{padding:7px 10px 6px 12px}
+  .ssu-msg p{font-size:13px}
+}
+@media (max-width:430px){
+  body.ssu .brand b{display:none}
+  body.ssu .top-right{gap:5px}
+  .pill.back{padding:8px 9px}
+}
+body.ssu .help{display:none}
+@media (max-width:1100px){ .ssu-panel:not(.folded){height:40dvh} }
+@media (max-width:760px){ .ssu-panel:not(.folded){height:36dvh} }
