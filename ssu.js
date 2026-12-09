@@ -10,15 +10,11 @@ import { createClient } from '@supabase/supabase-js';
 //   scene: 3D 마을의 방(서류방 desk · 수다방 chat · 교구 만들기 craft · 간식방 snack)
 //   ※ 실습 앱 ssu-character-hunt 의 lib/content.js TALKS 질문과 똑같이 맞춰 주세요.
 // ═══════════════════════════════════════════════════════════════════
-export const SSU_ROOMS = [
-  { key: 't1', scene: 'desk', label: '토론방 ①', icon: '🤖',
-    question: '인공지능과 함께하면서 도움이 되나요, 더 힘들어지나요? 그 이유는요?' },
-  { key: 't2', scene: 'chat', label: '토론방 ②', icon: '💼',
-    question: '앞으로의 직업에는 어떤 변화가 있을까요? 왜 그렇게 생각하나요?' },
-  { key: 't3', scene: 'craft', label: '토론방 ③', icon: '🌱',
-    question: '우리와 함께하는 아이들의 20년 뒤에는 무엇이 달라져 있을까요? 그리고 달라지지 않는 것은 무엇일까요?' },
-  { key: 't4', scene: 'snack', label: '토론방 ④', icon: '💛',
-    question: '예전이나 지금이나 앞으로나, 변하지 않는 중요한 것은 무엇일까요?' },
+export const SSU_ROOMS = [   // 원장님이 정한 토론방 2개(12-09)
+  { key: 't3', scene: 'craft', label: '토론방 ①', icon: '🌱',
+    question: '우리와 함께하는 아이들의 20년 뒤에는 무엇이 바뀔까요? 혹은 무엇이 바뀌지 않을까요?' },
+  { key: 't1', scene: 'desk', label: '토론방 ②', icon: '🤖',
+    question: '인공지능 도구를 쓰면서 가장 중요한 핵심 역량은 무엇이라 생각하나요?' },
 ];
 export const APP_URL = 'https://ssu-character-hunt.vercel.app';
 // ═══════════════════════════════════════════════════════════════════
